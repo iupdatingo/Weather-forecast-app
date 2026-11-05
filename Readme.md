@@ -7,11 +7,13 @@ This project is a simple Flask-based web application that retrieves weather info
 - Displays temperature, humidity, weather conditions, and more.
 
 ## Project Structure
-├── api_key.txt # File containing your OpenWeather API key 
-├── app.py # Flask application script 
-├── jscript.java # Frontend JavaScript logic for handling user input 
-└── templates 
-  └── index.html # HTML template for the web interface
+```
+├── .env.example      # Template for your environment variables (copy to .env)
+├── app.py            # Flask application script
+├── requirements.txt  # Python dependencies
+└── templates
+    └── index.html    # Web interface (HTML, CSS and JavaScript)
+```
 
 ---
 
@@ -41,7 +43,17 @@ pip install -r requirements.txt
 ```
 
 ### 5. Add Your API Key
-Create a file named api_key.txt in the project directory and add your OpenWeather API key inside it.
+The app reads your OpenWeather API key from the `OPENWEATHER_API_KEY` environment variable. Your key is never stored in the code.
+
+Copy the example file to `.env` and put your key in it:
+```
+copy .env.example .env
+```
+Then edit `.env`:
+```
+OPENWEATHER_API_KEY=your_api_key_here
+```
+`.env` is listed in `.gitignore`, so your key stays on your machine and is never committed. You can also set `OPENWEATHER_API_KEY` as a normal system environment variable instead of using `.env`.
 
 ### 6. Run the Application
 Run the Flask application using:
