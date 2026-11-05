@@ -40,16 +40,24 @@ def weather():
         try:
             # Make the API request with timeout
             response = requests.get(url, timeout=10)
-            response.raise_for_status()  # Raise an exception for bad status codes
-            data = response.json()
         except requests.RequestException as e:
             logging.error(f"API request failed: {str(e)}")
             return jsonify({"error": "Failed to fetch weather data"}), 503
 
-        if data.get('cod') != 200:
+        try:
+            data = response.json()
+        except ValueError:
+            data = {}
+
+        if response.status_code == 404:
+            logging.info(f"City not found: {city}")
+            return jsonify({"error": f'City "{city}" not found. Check the spelling and try again.'}), 404
+
+        if response.status_code != 200 or str(data.get('cod')) != '200':
             error_msg = data.get('message', 'Failed to retrieve weather data')
-            logging.error(f"API error: {error_msg}")
-            return jsonify({"error": error_msg}), 400
+            logging.error(f"API error ({response.status_code}): {error_msg}")
+            status = 503 if response.status_code >= 500 else 400
+            return jsonify({"error": error_msg}), status
 
         try:
             # Parse weather data

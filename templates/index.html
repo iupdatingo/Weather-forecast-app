@@ -4,111 +4,505 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Weather Search</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <style>
+        :root {
+            --bg-top: #4facfe;
+            --bg-bottom: #00c6fb;
+            --card: rgba(255, 255, 255, 0.18);
+            --card-border: rgba(255, 255, 255, 0.35);
+            --tile: rgba(255, 255, 255, 0.16);
+            --text: #ffffff;
+            --text-muted: rgba(255, 255, 255, 0.78);
+            --error-bg: rgba(255, 80, 80, 0.22);
+            --radius: 20px;
+        }
+
+        /* Background themes, switched by weather condition */
+        body.theme-clear   { --bg-top: #f7b733; --bg-bottom: #fc4a1a; }
+        body.theme-clouds  { --bg-top: #757f9a; --bg-bottom: #a7b4c9; }
+        body.theme-rain    { --bg-top: #3a6073; --bg-bottom: #16222a; }
+        body.theme-storm   { --bg-top: #232526; --bg-bottom: #414345; }
+        body.theme-snow    { --bg-top: #83a4d4; --bg-bottom: #b6fbff; }
+        body.theme-mist    { --bg-top: #8e9eab; --bg-bottom: #c4ced6; }
+
+        * { box-sizing: border-box; }
+
         body {
-            font-family: Arial, sans-serif;
             margin: 0;
-            padding: 0;
+            min-height: 100vh;
+            font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Arial, sans-serif;
+            color: var(--text);
+            background: linear-gradient(160deg, var(--bg-top), var(--bg-bottom));
+            background-attachment: fixed;
             display: flex;
             justify-content: center;
-            align-items: center;
-            height: 100vh;
-            background: linear-gradient(to bottom, #4facfe, #00f2fe);
-            color: #333;
+            align-items: flex-start;
+            padding: 48px 16px;
+            transition: background 0.6s ease;
         }
 
-        .container {
-            background: #ffffff;
-            padding: 20px;
-            border-radius: 10px;
-            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
-            text-align: center;
+        .app {
             width: 100%;
-            max-width: 400px;
+            max-width: 460px;
         }
 
-        h1 {
-            color: #4facfe;
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
         }
 
-        input[type="text"] {
-            width: calc(100% - 20px);
-            padding: 10px;
-            margin: 10px 0;
-            border: 1px solid #ccc;
-            border-radius: 5px;
-            font-size: 16px;
+        header h1 {
+            font-size: 22px;
+            font-weight: 600;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 8px;
         }
 
-        button {
-            background: #4facfe;
-            color: white;
+        .unit-toggle {
+            display: flex;
+            background: var(--tile);
+            border: 1px solid var(--card-border);
+            border-radius: 999px;
+            padding: 3px;
+        }
+
+        .unit-toggle button {
+            background: transparent;
             border: none;
-            padding: 10px 20px;
-            font-size: 16px;
-            border-radius: 5px;
+            color: var(--text);
+            font: inherit;
+            font-size: 14px;
+            font-weight: 600;
+            padding: 6px 12px;
+            border-radius: 999px;
             cursor: pointer;
         }
 
-        button:hover {
-            background: #00aaff;
+        .unit-toggle button[aria-pressed="true"] {
+            background: #ffffff;
+            color: #1f2a37;
         }
 
-        .result {
-            margin-top: 20px;
-            font-size: 16px;
+        .search {
+            display: flex;
+            gap: 8px;
         }
+
+        .search input {
+            flex: 1;
+            min-width: 0;
+            padding: 14px 16px;
+            font: inherit;
+            font-size: 16px;
+            color: #1f2a37;
+            background: rgba(255, 255, 255, 0.95);
+            border: none;
+            border-radius: 14px;
+            outline: none;
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+        }
+
+        .search input:focus-visible {
+            box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.6), 0 4px 14px rgba(0, 0, 0, 0.12);
+        }
+
+        .search button {
+            padding: 0 20px;
+            font: inherit;
+            font-size: 16px;
+            font-weight: 600;
+            color: #ffffff;
+            background: rgba(0, 0, 0, 0.25);
+            border: 1px solid var(--card-border);
+            border-radius: 14px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .search button:hover { background: rgba(0, 0, 0, 0.38); }
+        .search button:disabled { opacity: 0.6; cursor: wait; }
+
+        .recent {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 12px;
+            min-height: 0;
+        }
+
+        .recent button {
+            background: var(--tile);
+            border: 1px solid var(--card-border);
+            color: var(--text);
+            font: inherit;
+            font-size: 13px;
+            padding: 5px 12px;
+            border-radius: 999px;
+            cursor: pointer;
+        }
+
+        .recent button:hover { background: rgba(255, 255, 255, 0.3); }
+
+        .card {
+            margin-top: 20px;
+            padding: 28px 24px;
+            background: var(--card);
+            border: 1px solid var(--card-border);
+            border-radius: var(--radius);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+        }
+
+        .placeholder, .status {
+            text-align: center;
+            color: var(--text-muted);
+            padding: 24px 0;
+        }
+
+        .placeholder .big-icon { font-size: 56px; display: block; margin-bottom: 8px; }
 
         .error {
-            color: red;
+            background: var(--error-bg);
+            border: 1px solid rgba(255, 255, 255, 0.35);
+            padding: 14px 16px;
+            border-radius: 12px;
+            text-align: center;
+        }
+
+        .spinner {
+            width: 36px;
+            height: 36px;
+            margin: 0 auto 12px;
+            border: 3px solid rgba(255, 255, 255, 0.35);
+            border-top-color: #ffffff;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .current {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .city {
+            font-size: 24px;
+            font-weight: 600;
+            margin: 0 0 4px;
+            word-break: break-word;
+        }
+
+        .desc {
+            margin: 0;
+            color: var(--text-muted);
+            text-transform: capitalize;
+        }
+
+        .temp {
+            font-size: 72px;
+            font-weight: 300;
+            line-height: 1;
+            margin: 18px 0 6px;
+        }
+
+        .temp sup { font-size: 28px; vertical-align: top; position: relative; top: 10px; }
+
+        .feels { color: var(--text-muted); margin: 0; }
+
+        .icon {
+            font-size: 84px;
+            line-height: 1;
+            filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.2));
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin-top: 24px;
+        }
+
+        .stat {
+            background: var(--tile);
+            border-radius: 14px;
+            padding: 12px 14px;
+        }
+
+        .stat .label {
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .stat .value {
+            font-size: 20px;
+            font-weight: 600;
+            margin-top: 4px;
+        }
+
+        footer {
+            text-align: center;
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-top: 18px;
+        }
+
+        .fade-in { animation: fadeIn 0.4s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+        .visually-hidden {
+            position: absolute;
+            width: 1px; height: 1px;
+            overflow: hidden;
+            clip: rect(0 0 0 0);
+            white-space: nowrap;
+        }
+
+        @media (max-width: 380px) {
+            .temp { font-size: 60px; }
+            .icon { font-size: 64px; }
         }
     </style>
 </head>
 <body>
-    <div class="container">
-        <h1>Weather Search</h1>
-        <form id="searchForm">
-            <input type="text" id="cityInput" placeholder="Enter city name" required>
-            <button type="submit">Search</button>
+    <main class="app">
+        <header>
+            <h1><span aria-hidden="true">🌤️</span> Weather</h1>
+            <div class="unit-toggle" role="group" aria-label="Temperature unit">
+                <button type="button" data-unit="C" aria-pressed="true">°C</button>
+                <button type="button" data-unit="F" aria-pressed="false">°F</button>
+            </div>
+        </header>
+
+        <form id="searchForm" class="search" autocomplete="off">
+            <label for="cityInput" class="visually-hidden">City name</label>
+            <input type="text" id="cityInput" placeholder="Search for a city…" required>
+            <button type="submit" id="searchBtn">Search</button>
         </form>
-        <div id="result" class="result"></div>
-    </div>
+
+        <div id="recent" class="recent" aria-label="Recent searches"></div>
+
+        <section id="result" class="card" aria-live="polite">
+            <div class="placeholder">
+                <span class="big-icon" aria-hidden="true">🌍</span>
+                Enter a city to see the current weather.
+            </div>
+        </section>
+
+        <footer>Data from OpenWeather</footer>
+    </main>
 
     <script>
-        document.getElementById('searchForm').addEventListener('submit', async (event) => {
-            event.preventDefault(); // Prevent form submission from refreshing the page
+        const form = document.getElementById('searchForm');
+        const input = document.getElementById('cityInput');
+        const searchBtn = document.getElementById('searchBtn');
+        const resultEl = document.getElementById('result');
+        const recentEl = document.getElementById('recent');
+        const unitButtons = document.querySelectorAll('.unit-toggle button');
 
-            const city = document.getElementById('cityInput').value; // Get the city name
-            const resultDiv = document.getElementById('result');
+        const RECENT_KEY = 'weather.recent';
+        const UNIT_KEY = 'weather.unit';
+        const THEMES = ['theme-clear', 'theme-clouds', 'theme-rain', 'theme-storm', 'theme-snow', 'theme-mist'];
 
-            // Reset previous result
-            resultDiv.innerHTML = '';
+        let unit = safeGet(UNIT_KEY) === 'F' ? 'F' : 'C';
+        let lastResult = null; // { city, data }
+
+        // ---------- storage helpers (localStorage can be blocked) ----------
+        function safeGet(key) {
+            try { return localStorage.getItem(key); } catch { return null; }
+        }
+        function safeSet(key, value) {
+            try { localStorage.setItem(key, value); } catch { /* ignore */ }
+        }
+
+        // ---------- utilities ----------
+        function escapeHtml(str) {
+            return String(str).replace(/[&<>"']/g, ch => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[ch]));
+        }
+
+        function fmtNum(value, digits = 0) {
+            return typeof value === 'number' && !Number.isNaN(value) ? value.toFixed(digits) : '–';
+        }
+
+        // Backend sends "YYYY-MM-DD HH:MM:SS" in the city's local time -> show "HH:MM"
+        function fmtTime(value) {
+            if (!value) return '–';
+            const match = String(value).match(/(\d{2}:\d{2})/);
+            return match ? match[1] : escapeHtml(value);
+        }
+
+        function conditionFor(description = '') {
+            const d = description.toLowerCase();
+            if (d.includes('thunder')) return { icon: '⛈️', theme: 'theme-storm' };
+            if (d.includes('snow') || d.includes('sleet')) return { icon: '❄️', theme: 'theme-snow' };
+            if (d.includes('drizzle')) return { icon: '🌦️', theme: 'theme-rain' };
+            if (d.includes('rain')) return { icon: '🌧️', theme: 'theme-rain' };
+            if (/(mist|fog|haze|smoke|dust|sand|ash)/.test(d)) return { icon: '🌫️', theme: 'theme-mist' };
+            if (d.includes('clear')) return { icon: '☀️', theme: 'theme-clear' };
+            if (d.includes('few clouds')) return { icon: '🌤️', theme: 'theme-clouds' };
+            if (d.includes('scattered') || d.includes('broken')) return { icon: '⛅', theme: 'theme-clouds' };
+            if (d.includes('cloud')) return { icon: '☁️', theme: 'theme-clouds' };
+            return { icon: '🌡️', theme: null };
+        }
+
+        function setTheme(theme) {
+            document.body.classList.remove(...THEMES);
+            if (theme) document.body.classList.add(theme);
+        }
+
+        // ---------- recent searches ----------
+        function getRecent() {
+            try { return JSON.parse(safeGet(RECENT_KEY)) || []; } catch { return []; }
+        }
+
+        function addRecent(city) {
+            const list = getRecent().filter(c => c.toLowerCase() !== city.toLowerCase());
+            list.unshift(city);
+            safeSet(RECENT_KEY, JSON.stringify(list.slice(0, 5)));
+            renderRecent();
+        }
+
+        function renderRecent() {
+            recentEl.innerHTML = getRecent()
+                .map(c => `<button type="button" data-city="${escapeHtml(c)}">${escapeHtml(c)}</button>`)
+                .join('');
+        }
+
+        recentEl.addEventListener('click', e => {
+            const btn = e.target.closest('button[data-city]');
+            if (!btn) return;
+            input.value = btn.dataset.city;
+            search(btn.dataset.city);
+        });
+
+        // ---------- units ----------
+        function renderUnitButtons() {
+            unitButtons.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.unit === unit)));
+        }
+
+        unitButtons.forEach(btn => btn.addEventListener('click', () => {
+            unit = btn.dataset.unit;
+            safeSet(UNIT_KEY, unit);
+            renderUnitButtons();
+            if (lastResult) renderWeather(lastResult.city, lastResult.data);
+        }));
+
+        // ---------- rendering ----------
+        function renderLoading() {
+            resultEl.innerHTML = `
+                <div class="status">
+                    <div class="spinner" aria-hidden="true"></div>
+                    Loading weather data…
+                </div>`;
+        }
+
+        function renderError(message) {
+            setTheme(null);
+            resultEl.innerHTML = `<div class="error fade-in">⚠️ ${escapeHtml(message)}</div>`;
+        }
+
+        function renderWeather(city, data) {
+            const isC = unit === 'C';
+            const temp = isC ? data.temperature_celsius : data.temperature_fahrenheit;
+            const feels = isC ? data.feels_like_celsius : data.feels_like_fahrenheit;
+            const { icon, theme } = conditionFor(data.description);
+            setTheme(theme);
+
+            resultEl.innerHTML = `
+                <div class="fade-in">
+                    <div class="current">
+                        <div>
+                            <h2 class="city">${escapeHtml(city)}</h2>
+                            <p class="desc">${escapeHtml(data.description || 'Unknown conditions')}</p>
+                            <div class="temp">${fmtNum(temp)}<sup>°${unit}</sup></div>
+                            <p class="feels">Feels like ${fmtNum(feels)}°${unit}</p>
+                        </div>
+                        <div class="icon" aria-hidden="true">${icon}</div>
+                    </div>
+
+                    <div class="stats">
+                        <div class="stat">
+                            <div class="label">💧 Humidity</div>
+                            <div class="value">${fmtNum(data.humidity)}%</div>
+                        </div>
+                        <div class="stat">
+                            <div class="label">💨 Wind</div>
+                            <div class="value">${fmtNum(data.wind_speed, 1)} m/s</div>
+                        </div>
+                        <div class="stat">
+                            <div class="label">🌅 Sunrise</div>
+                            <div class="value">${fmtTime(data.sunrise)}</div>
+                        </div>
+                        <div class="stat">
+                            <div class="label">🌇 Sunset</div>
+                            <div class="value">${fmtTime(data.sunset)}</div>
+                        </div>
+                    </div>
+                </div>`;
+        }
+
+        // ---------- search ----------
+        async function search(city) {
+            city = city.trim();
+            if (!city) {
+                renderError('Please enter a city name.');
+                return;
+            }
+
+            renderLoading();
+            searchBtn.disabled = true;
 
             try {
-                // Call the Flask backend
-                const response = await fetch(`/weather?city=${encodeURIComponent(city)}`);
-                const data = await response.json();
+                const response = await fetch(`/weather?city=${encodeURIComponent(city)}`, {
+                    headers: { 'Accept': 'application/json' }
+                });
 
-                if (response.status !== 200) {
-                    // Handle error response
-                    resultDiv.innerHTML = `<p class="error">${data.error}</p>`;
-                } else {
-                    // Display weather data on the page
-                    resultDiv.innerHTML = `
-                        <h2>Weather in ${city}</h2>
-                        <p><strong>Temperature:</strong> ${data.temperature_celsius.toFixed(1)}°C / ${data.temperature_fahrenheit.toFixed(1)}°F</p>
-                        <p><strong>Feels Like:</strong> ${data.feels_like_celsius.toFixed(1)}°C / ${data.feels_like_fahrenheit.toFixed(1)}°F</p>
-                        <p><strong>Humidity:</strong> ${data.humidity}%</p>
-                        <p><strong>Condition:</strong> ${data.description}</p>
-                        <p><strong>Wind Speed:</strong> ${data.wind_speed} m/s</p>
-                        <p><strong>Sunrise:</strong> ${new Date(data.sunrise).toLocaleTimeString()}</p>
-                        <p><strong>Sunset:</strong> ${new Date(data.sunset).toLocaleTimeString()}</p>
-                    `;
+                let data;
+                try { data = await response.json(); } catch { data = {}; }
+
+                if (!response.ok) {
+                    throw new Error(data.error || 'Failed to fetch weather data.');
                 }
+
+                lastResult = { city, data };
+                renderWeather(city, data);
+                addRecent(city);
             } catch (error) {
-                resultDiv.innerHTML = `<p class="error">An error occurred. Please try again later.</p>`;
+                console.error('Weather fetch error:', error);
+                lastResult = null;
+                const msg = error instanceof TypeError
+                    ? 'Could not reach the server. Is the app running?'
+                    : error.message;
+                renderError(msg.charAt(0).toUpperCase() + msg.slice(1));
+            } finally {
+                searchBtn.disabled = false;
             }
+        }
+
+        form.addEventListener('submit', e => {
+            e.preventDefault();
+            search(input.value);
         });
+
+        renderUnitButtons();
+        renderRecent();
     </script>
 </body>
 </html>
